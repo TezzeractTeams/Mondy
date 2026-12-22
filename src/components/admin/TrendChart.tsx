@@ -27,7 +27,7 @@ export default function TrendChart({ data }: { data: Point[] }) {
           {data.map((d, i) => (
             <div key={d.date} className="flex h-full min-w-0 flex-1 items-end" onMouseEnter={() => setActive(i)}>
               <div
-                className={`w-full rounded-t ${active === i ? "bg-mondy-ink" : "bg-mondy-accent-deep"}`}
+                className={`admin-bar-y w-full rounded-t ${active === i ? "bg-mondy-ink" : "bg-mondy-accent-deep"}`}
                 style={{ height: `${(d.value / max) * 100}%` }}
               />
             </div>

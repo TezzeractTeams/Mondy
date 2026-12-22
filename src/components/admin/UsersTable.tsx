@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { searchUsers } from "@/app/admin/actions";
 import type { UserFilters, UserPage } from "@/lib/admin/users";
 
+const HEAD = ["Email", "Name", "Plan", "Credits", "Joined", "Last activity", "Threads", "Posts", "Published", "Voice notes", "Platforms"];
 const PAGE_SIZE = 25;
 const NO_FILTERS: UserFilters = { search: "", plan: "", platform: "", joined: "", joinedFrom: "", joinedTo: "", activity: "", sort: "newest" };
 const SELECTS: { key: Exclude<keyof UserFilters, "search" | "joinedFrom" | "joinedTo">; label: string; options: [string, string][] }[] = [
@@ -49,7 +50,7 @@ export default function UsersTable() {
   const button = "rounded-lg border border-mondy-ink/20 px-3 py-1.5 text-sm font-bold disabled:opacity-40";
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div>
       <form
         className="flex flex-wrap gap-2"
         onSubmit={(e) => {
@@ -62,7 +63,7 @@ export default function UsersTable() {
           onChange={(e) => setFilters({ ...filters, search: e.target.value })}
           aria-label="Search users"
           placeholder="Email, name or username"
-          className="w-full rounded-lg border border-mondy-ink/20 px-3 py-1.5 text-sm"
+          className="min-w-64 rounded-lg border border-mondy-ink/20 px-3 py-1.5 text-sm"
         />
         {SELECTS.map(({ key, label, options }) => (
           <select
@@ -70,7 +71,7 @@ export default function UsersTable() {
             value={filters[key]}
             onChange={(e) => apply({ ...filters, [key]: e.target.value })}
             aria-label={label}
-            className="min-w-0 flex-1 basis-40 rounded-lg border border-mondy-ink/20 px-3 py-1.5 text-sm"
+            className="rounded-lg border border-mondy-ink/20 px-3 py-1.5 text-sm"
           >
             {options.map(([value, text]) => (
               <option key={value} value={value}>{text}</option>
@@ -96,26 +97,31 @@ export default function UsersTable() {
 
       {error && <p role="alert" className="mt-3 text-sm text-red-700">Could not load users. Reload the page and try again.</p>}
 
-      <ul className={`mt-4 min-h-0 flex-1 divide-y divide-mondy-ink/10 overflow-y-auto pr-3 border-t border-mondy-ink/10 ${pending ? "opacity-50" : ""}`}>
-        {result?.rows.map((u) => (
-          <li key={u.id}>
-            <Link href={`/admin/users/${u.id}`} prefetch={false} className="block py-3 text-sm hover:bg-mondy-surface">
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="truncate font-bold text-mondy-accent-deep">{u.email}</span>
-                <span className="shrink-0 text-xs">{u.plan.replaceAll("_", " ")}</span>
-              </span>
-              <span className="mt-1 block truncate">{u.name} · {u.credits} credits</span>
-              <span className="block tabular-nums text-mondy-ink/60">
-                {u.threads} threads · {u.posts} posts · {u.published} published · {u.voiceNotes} voice notes
-              </span>
-              <span className="block truncate text-mondy-ink/60">
-                Joined {u.joined} · active {u.lastActivity || "never"} · {u.platforms || "no platforms"}
-              </span>
-            </Link>
-          </li>
-        ))}
-        {result?.rows.length === 0 && <li className="py-3 text-sm text-mondy-ink/60">No users match.</li>}
-      </ul>
+      <div className={`mt-4 overflow-x-auto ${pending ? "opacity-50" : ""}`}>
+        <table className="w-full whitespace-nowrap text-left text-sm">
+          <thead>
+            <tr className="border-b border-mondy-ink/10">
+              {HEAD.map((h) => (
+                <th key={h} className="py-2 pr-4 font-bold">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="tabular-nums">
+            {result?.rows.map((u) => (
+              <tr key={u.id} className="border-b border-mondy-ink/5">
+                <td className="py-2 pr-4">
+                  <Link href={`/admin/users/${u.id}`} prefetch={false} className="font-bold text-mondy-accent-deep underline">
+                    {u.email}
+                  </Link>
+                </td>
+                {[u.name, u.plan.replaceAll("_", " "), u.credits, u.joined, u.lastActivity || "never", u.threads, u.posts, u.published, u.voiceNotes, u.platforms || "none"].map((cell, i) => (
+                  <td key={i} className="py-2 pr-4">{cell}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       {result && (
         <div className="mt-3 flex items-center justify-between gap-3 text-sm">

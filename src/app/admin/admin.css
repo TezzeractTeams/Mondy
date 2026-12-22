@@ -1,0 +1,91 @@
+/* Subtle motion for the admin area only. Skipped entirely when the user prefers reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes admin-rise {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+  @keyframes admin-grow-x {
+    from { transform: scaleX(0); }
+  }
+  @keyframes admin-grow-y {
+    from { transform: scaleY(0); }
+  }
+
+  /* Page sections and the cards inside grids arrive one after another.
+     `backwards` leaves no transform behind once finished. */
+  .admin-page > * > *,
+  .admin-page .grid > * {
+    animation: admin-rise 0.4s ease-out backwards;
+  }
+  .admin-page > * > :nth-child(2), .admin-page .grid > :nth-child(2) { animation-delay: 40ms; }
+  .admin-page > * > :nth-child(3), .admin-page .grid > :nth-child(3) { animation-delay: 80ms; }
+  .admin-page > * > :nth-child(4), .admin-page .grid > :nth-child(4) { animation-delay: 120ms; }
+  .admin-page > * > :nth-child(5), .admin-page .grid > :nth-child(5) { animation-delay: 160ms; }
+  .admin-page > * > :nth-child(n + 6), .admin-page .grid > :nth-child(n + 6) { animation-delay: 200ms; }
+
+  .admin-bar-x {
+    transform-origin: left;
+    animation: admin-grow-x 0.6s ease-out 0.15s backwards;
+    transition: width 0.4s ease-out;
+  }
+  .admin-bar-y {
+    transform-origin: bottom;
+    animation: admin-grow-y 0.5s ease-out 0.15s backwards;
+    transition: height 0.4s ease-out, background-color 0.15s;
+  }
+
+  .admin-root :is(a, button, input, select, tr) {
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s, scale 0.1s;
+  }
+  .admin-root button:not(:disabled):active {
+    scale: 0.97;
+  }
+  .admin-root tbody tr:hover {
+    background-color: rgb(28 26 23 / 0.03);
+  }
+  .admin-page section {
+    transition: box-shadow 0.2s;
+  }
+  .admin-page section:hover {
+    box-shadow: 0 8px 24px -12px rgb(28 26 23 / 0.18);
+  }
+  .admin-login {
+    animation: admin-rise 0.4s ease-out backwards;
+  }
+}
+
+/* Sidebar: an icon strip that widens over the page. Only where hovering is possible. */
+@media (min-width: 768px) and (hover: hover) {
+  .admin-side {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+  }
+  .admin-side + * {
+    padding-left: 6.5rem;
+  }
+  .admin-side aside {
+    width: 4.5rem;
+    height: 100%;
+    overflow: hidden;
+  }
+  .admin-side .admin-label {
+    white-space: nowrap;
+    opacity: 0;
+  }
+  .admin-side:is(:hover, :has(:focus-visible)) aside {
+    width: 14rem;
+    box-shadow: 0 25px 50px -12px rgb(28 26 23 / 0.25);
+  }
+  .admin-side:is(:hover, :has(:focus-visible)) .admin-label {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 768px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .admin-side aside {
+    transition: width 0.2s ease-out, box-shadow 0.2s;
+  }
+  .admin-side .admin-label {
+    transition: opacity 0.15s;
+  }
+}

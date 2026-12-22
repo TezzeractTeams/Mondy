@@ -1,6 +1,17 @@
+import type { LucideIcon } from "lucide-react";
 import type { Count } from "@/lib/admin/stats";
 
 export const format = (n: number) => n.toLocaleString("en-US");
+
+/** Page heading with the same icon the sidebar uses for that section. */
+export function PageTitle({ Icon, children }: { Icon: LucideIcon; children: React.ReactNode }) {
+  return (
+    <h1 className="flex min-w-0 items-center gap-3 text-3xl font-bold">
+      <Icon size={28} aria-hidden className="shrink-0" />
+      <span className="min-w-0 break-words">{children}</span>
+    </h1>
+  );
+}
 
 export function Card({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
@@ -42,7 +53,7 @@ export function Bars({ data }: { data: Count[] }) {
             <span className="font-bold tabular-nums">{format(d.value)}</span>
           </div>
           <div className="mt-1 h-2">
-            <div className="h-2 rounded-r bg-mondy-accent-deep" style={{ width: `${(Math.max(d.value, 0) / max) * 100}%` }} />
+            <div className="admin-bar-x h-2 rounded-r bg-mondy-accent-deep" style={{ width: `${(Math.max(d.value, 0) / max) * 100}%` }} />
           </div>
         </li>
       ))}

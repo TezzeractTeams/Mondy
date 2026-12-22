@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { User } from "lucide-react";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getUserProfile } from "@/lib/admin/user-profile";
 import { isHourly, parseRange, rangeLabel } from "@/lib/admin/range";
 import RangePicker from "@/components/admin/RangePicker";
-import { Bars, Card, Stat, Table } from "@/components/admin/ui";
+import { Bars, Card, PageTitle, Stat, Table } from "@/components/admin/ui";
 import TrendChart from "@/components/admin/TrendChart";
 
 const RANGES = [30, 90, 365];
@@ -24,10 +25,10 @@ export default async function UserProfilePage({
   if (!user) notFound();
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
+    <div className="space-y-8">
       <header>
-        <Link href="/admin" className="text-sm font-bold text-mondy-accent-deep">← Dashboard</Link>
-        <h1 className="mt-2 break-words text-3xl font-bold">{user.name || user.email}</h1>
+        <Link href="/admin/users" className="text-sm font-bold text-mondy-accent-deep">← User list</Link>
+        <div className="mt-2"><PageTitle Icon={User}>{user.name || user.email}</PageTitle></div>
         <p className="break-words text-mondy-ink/60">{user.email}</p>
       </header>
 

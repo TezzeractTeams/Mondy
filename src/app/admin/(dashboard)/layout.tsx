@@ -1,7 +1,14 @@
 import AdminSidebar from "@/components/admin/AdminSidebar";
+import { requireAdmin } from "@/lib/admin/auth";
 
-/** Signed-in pages. Each page still calls `requireAdmin` itself. */
-export default function DashboardLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+/**
+ * Signed-in pages. Checked here too because this runs before `loading.tsx` starts
+ * streaming, so signed-out visitors are redirected without seeing the panel.
+ * Each page still calls `requireAdmin` itself: layouts are not re-run on navigation.
+ */
+export default async function DashboardLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  await requireAdmin();
+
   return (
     <div className="flex min-h-dvh flex-col md:flex-row md:items-start">
       <AdminSidebar />

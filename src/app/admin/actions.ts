@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createSession, destroySession, passwordMatches, requireAdmin } from "@/lib/admin/auth";
-import { listUsers, type UserPage } from "@/lib/admin/users";
+import { listUsers, type UserFilters, type UserPage } from "@/lib/admin/users";
 
 const WINDOW_MS = 15 * 60_000;
 const MAX_FAILURES = 8;
@@ -37,7 +37,19 @@ export async function logout(): Promise<void> {
 }
 
 /** A server action rather than a query string, so searched emails stay out of URLs and logs. */
-export async function searchUsers(search: string, plan: string, page: number): Promise<UserPage> {
+export async function searchUsers(filters: UserFilters, page: number): Promise<UserPage> {
   await requireAdmin();
-  return listUsers(String(search), String(plan), Number(page));
+  return listUsers(
+    {
+      search: String(filters.search),
+      plan: String(filters.plan),
+      platform: String(filters.platform),
+      joined: String(filters.joined),
+      joinedFrom: String(filters.joinedFrom),
+      joinedTo: String(filters.joinedTo),
+      activity: String(filters.activity),
+      sort: String(filters.sort),
+    },
+    Number(page),
+  );
 }

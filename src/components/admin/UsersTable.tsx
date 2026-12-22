@@ -1,23 +1,35 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { searchUsers } from "@/app/admin/actions";
-import type { UserPage } from "@/lib/admin/users";
+import type { UserFilters, UserPage } from "@/lib/admin/users";
 
 const HEAD = ["Email", "Name", "Plan", "Credits", "Joined", "Last activity", "Threads", "Posts", "Published", "Voice notes", "Platforms"];
 const PAGE_SIZE = 25;
+const NO_FILTERS: UserFilters = { search: "", plan: "", platform: "", joined: "", joinedFrom: "", joinedTo: "", activity: "", sort: "newest" };
+const SELECTS: { key: Exclude<keyof UserFilters, "search" | "joinedFrom" | "joinedTo">; label: string; options: [string, string][] }[] = [
+  { key: "plan", label: "Plan", options: [["", "All plans"], ["free_trial", "Free trial"], ["pro", "Pro"], ["enterprise", "Enterprise"]] },
+  {
+    key: "activity",
+    label: "Activity",
+    options: [["", "Any activity"], ["active", "Active in last 30 days"], ["inactive", "Inactive 30+ days"], ["never", "Never created anything"], ["published", "Has published"], ["no_credits", "Out of credits"]],
+  },
+  { key: "platform", label: "Connected platform", options: [["", "Any platform"], ["linkedin", "LinkedIn"], ["twitter", "Twitter"], ["threads", "Threads"], ["facebook", "Facebook"]] },
+  { key: "joined", label: "Joined", options: [["", "Joined any time"], ["7", "Joined last 7 days"], ["30", "Joined last 30 days"], ["90", "Joined last 90 days"], ["365", "Joined last 365 days"], ["custom", "Custom join period…"]] },
+  { key: "sort", label: "Sort", options: [["newest", "Newest first"], ["oldest", "Oldest first"], ["most_credits", "Most credits"], ["fewest_credits", "Fewest credits"]] },
+];
 
 export default function UsersTable() {
-  const [search, setSearch] = useState("");
-  const [plan, setPlan] = useState("");
+  const [filters, setFilters] = useState(NO_FILTERS);
   const [result, setResult] = useState<UserPage | null>(null);
   const [error, setError] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  function load(page: number) {
+  function load(page: number, next: UserFilters = filters) {
     startTransition(async () => {
       try {
-        setResult(await searchUsers(search, plan, page));
+        setResult(await searchUsers(next, page));
         setError(false);
       } catch {
         setError(true);
@@ -25,9 +37,14 @@ export default function UsersTable() {
     });
   }
 
-  // Initial load, and reload when the plan filter changes. Search runs on submit.
+  // Initial load. Dropdowns reload on change; typed search runs on submit.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => load(1), [plan]);
+  useEffect(() => load(1), []);
+
+  function apply(next: UserFilters) {
+    setFilters(next);
+    load(1, next);
+  }
 
   const pages = result ? Math.max(1, Math.ceil(result.total / PAGE_SIZE)) : 1;
   const button = "rounded-lg border border-mondy-ink/20 px-3 py-1.5 text-sm font-bold disabled:opacity-40";
@@ -42,19 +59,40 @@ export default function UsersTable() {
         }}
       >
         <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          value={filters.search}
+          onChange={(e) => setFilters({ ...filters, search: e.target.value })}
           aria-label="Search users"
           placeholder="Email, name or username"
           className="min-w-64 rounded-lg border border-mondy-ink/20 px-3 py-1.5 text-sm"
         />
-        <select value={plan} onChange={(e) => setPlan(e.target.value)} aria-label="Plan" className="rounded-lg border border-mondy-ink/20 px-3 py-1.5 text-sm">
-          <option value="">All plans</option>
-          <option value="free_trial">Free trial</option>
-          <option value="pro">Pro</option>
-          <option value="enterprise">Enterprise</option>
-        </select>
+        {SELECTS.map(({ key, label, options }) => (
+          <select
+            key={key}
+            value={filters[key]}
+            onChange={(e) => apply({ ...filters, [key]: e.target.value })}
+            aria-label={label}
+            className="rounded-lg border border-mondy-ink/20 px-3 py-1.5 text-sm"
+          >
+            {options.map(([value, text]) => (
+              <option key={value} value={value}>{text}</option>
+            ))}
+          </select>
+        ))}
+        {filters.joined === "custom" &&
+          ([["joinedFrom", "Joined from"], ["joinedTo", "to"]] as const).map(([key, label]) => (
+            <label key={key} className="flex items-center gap-1 text-sm font-bold">
+              {label}
+              <input
+                type="datetime-local"
+                value={filters[key]}
+                onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}
+                className="rounded-lg border border-mondy-ink/20 px-2 py-1"
+              />
+            </label>
+          ))}
+        {filters.joined === "custom" && <span className="self-center text-sm text-mondy-ink/60">UTC, then press Search</span>}
         <button className={button}>Search</button>
+        <button type="button" className={button} onClick={() => apply(NO_FILTERS)}>Clear</button>
       </form>
 
       {error && <p role="alert" className="mt-3 text-sm text-red-700">Could not load users. Reload the page and try again.</p>}
@@ -71,7 +109,12 @@ export default function UsersTable() {
           <tbody className="tabular-nums">
             {result?.rows.map((u) => (
               <tr key={u.id} className="border-b border-mondy-ink/5">
-                {[u.email, u.name, u.plan.replaceAll("_", " "), u.credits, u.joined, u.lastActivity || "never", u.threads, u.posts, u.published, u.voiceNotes, u.platforms || "none"].map((cell, i) => (
+                <td className="py-2 pr-4">
+                  <Link href={`/admin/users/${u.id}`} prefetch={false} className="font-bold text-mondy-accent-deep underline">
+                    {u.email}
+                  </Link>
+                </td>
+                {[u.name, u.plan.replaceAll("_", " "), u.credits, u.joined, u.lastActivity || "never", u.threads, u.posts, u.published, u.voiceNotes, u.platforms || "none"].map((cell, i) => (
                   <td key={i} className="py-2 pr-4">{cell}</td>
                 ))}
               </tr>

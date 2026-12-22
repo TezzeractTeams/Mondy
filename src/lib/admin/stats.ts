@@ -1,22 +1,18 @@
 import "server-only";
 import type { Document } from "mongodb";
 import { getDb } from "./db";
+import { bucketFormat, bucketKeys, type Range } from "./range";
 
 export type Count = { label: string; value: number };
 export type Point = { date: string; value: number };
 
-const DAY = 86_400_000;
-
-export async function getStats(days: number) {
+export async function getStats(range: Range) {
   const db = await getDb();
   const now = new Date();
-  // Whole UTC days, including today.
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const since = new Date(today - (days - 1) * DAY);
-  const previous = new Date(since.getTime() - days * DAY);
+  const { from: since, to: until, previous } = range;
 
   const c = (name: string) => db.collection(name);
-  const inRange = { $gte: since };
+  const inRange = { $gte: since, $lt: until };
 
   const agg = (name: string, pipeline: Document[]) =>
     c(name).aggregate(pipeline, { allowDiskUse: true, maxTimeMS: 20_000 }).toArray();
@@ -33,13 +29,10 @@ export async function getStats(days: number) {
   const series = async (name: string, field: string): Promise<Point[]> => {
     const rows = await agg(name, [
       { $match: { [field]: inRange } },
-      { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: `$${field}` } }, value: { $sum: 1 } } },
+      { $group: { _id: { $dateToString: { format: bucketFormat(range), date: `$${field}` } }, value: { $sum: 1 } } },
     ]);
     const byDay = new Map(rows.map((r) => [r._id as string, r.value as number]));
-    return Array.from({ length: days }, (_, i) => {
-      const date = new Date(since.getTime() + i * DAY).toISOString().slice(0, 10);
-      return { date, value: byDay.get(date) ?? 0 };
-    });
+    return bucketKeys(range).map((date) => ({ date, value: byDay.get(date) ?? 0 }));
   };
 
   /** Count created in this range and in the range of equal length before it. */
@@ -52,8 +45,8 @@ export async function getStats(days: number) {
   };
 
   /** Distinct users who created a thread, post or voice note. */
-  const activeUsers = async (from: Date, to?: Date) => {
-    const match = { createdAt: to ? { $gte: from, $lt: to } : { $gte: from } };
+  const activeUsers = async (from: Date, to: Date) => {
+    const match = { createdAt: { $gte: from, $lt: to } };
     const [row] = await agg("threads", [
       { $match: match },
       { $project: { user_id: 1 } },
@@ -107,7 +100,7 @@ export async function getStats(days: number) {
     compare("posts"),
     compare("posts", "published_at"),
     compare("voicenotes"),
-    activeUsers(since),
+    activeUsers(since, until),
     activeUsers(previous, since),
     groupBy("users", "plan_tier"),
     c("users").countDocuments({ plan_tier: "pro", pro_expires_at: { $gt: now } }),

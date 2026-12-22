@@ -1,6 +1,8 @@
 # Admin dashboard (`/admin`)
 
-Read-only analytics from the production MongoDB.
+Read-only analytics from the production MongoDB. Click a user's email in the table to open their profile stats.
+
+Date ranges can be a preset or a custom start and end, always in UTC. Ranges of three days or less are charted by hour.
 
 ## Server environment variables
 

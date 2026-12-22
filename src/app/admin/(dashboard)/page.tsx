@@ -1,19 +1,24 @@
-import Link from "next/link";
 import { logout } from "@/app/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getStats } from "@/lib/admin/stats";
+import { isHourly, parseRange, rangeLabel } from "@/lib/admin/range";
+import RangePicker from "@/components/admin/RangePicker";
 import { Bars, Card, Stat, Table } from "@/components/admin/ui";
 import TrendChart from "@/components/admin/TrendChart";
 import UsersTable from "@/components/admin/UsersTable";
 
 const RANGES = [7, 30, 90, 365];
 
-export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+export default async function AdminDashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string; from?: string; to?: string }>;
+}) {
   await requireAdmin();
-  const requested = Number((await searchParams).range);
-  const days = RANGES.includes(requested) ? requested : 30;
+  const range = parseRange(await searchParams, RANGES, 30);
+  const unit = isHourly(range) ? "per hour" : "per day";
 
-  const stats = await getStats(days).catch((error: unknown) => {
+  const stats = await getStats(range).catch((error: unknown) => {
     console.error("admin: could not load stats", error instanceof Error ? error.message : error);
     return null;
   });
@@ -22,24 +27,14 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     <div className="space-y-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Mondy admin</h1>
-        <div className="flex items-center gap-2 text-sm font-bold">
-          <nav aria-label="Date range" className="flex gap-1">
-            {RANGES.map((r) => (
-              <Link
-                key={r}
-                href={`/admin?range=${r}`}
-                aria-current={r === days ? "page" : undefined}
-                className={`rounded-lg px-3 py-1.5 ${r === days ? "bg-mondy-ink text-white" : "bg-white"}`}
-              >
-                {r}d
-              </Link>
-            ))}
-          </nav>
+        <div className="text-sm font-bold">
           <form action={logout}>
             <button className="rounded-lg border border-mondy-ink/20 px-3 py-1.5">Sign out</button>
           </form>
         </div>
       </header>
+
+      <RangePicker path="/admin" presets={RANGES} range={range} />
 
       {!stats ? (
         <p role="alert" className="rounded-2xl bg-white p-5">
@@ -48,7 +43,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
       ) : (
         <>
           <p className="text-sm text-mondy-ink/60">
-            Last {days} days, UTC. Updated {stats.generatedAt.slice(0, 16).replace("T", " ")}. Deleted accounts remove their content, so past figures can fall.
+            {rangeLabel(range)}, UTC. Updated {stats.generatedAt.slice(0, 16).replace("T", " ")}. Deleted accounts remove their content, so past figures can fall.
           </p>
 
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -63,10 +58,10 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <Card title="Signups per day"><TrendChart data={stats.signupSeries} /></Card>
-            <Card title="Threads per day"><TrendChart data={stats.threadSeries} /></Card>
-            <Card title="Posts generated per day"><TrendChart data={stats.postSeries} /></Card>
-            <Card title="Posts published per day"><TrendChart data={stats.publishedSeries} /></Card>
+            <Card title={`Signups ${unit}`}><TrendChart data={stats.signupSeries} /></Card>
+            <Card title={`Threads ${unit}`}><TrendChart data={stats.threadSeries} /></Card>
+            <Card title={`Posts generated ${unit}`}><TrendChart data={stats.postSeries} /></Card>
+            <Card title={`Posts published ${unit}`}><TrendChart data={stats.publishedSeries} /></Card>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">

@@ -77,5 +77,5 @@ export function Table({ head, rows }: { head: string[]; rows: (string | number)[
 }
 
 function Empty() {
-  return <p className="text-sm text-mondy-ink/60">Nothing in this period.</p>;
+  return <p className="text-sm text-mondy-ink/60">Nothing to show.</p>;
 }

@@ -24,7 +24,7 @@ export default async function UserProfilePage({
   if (!user) notFound();
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-7xl space-y-8">
       <header>
         <Link href="/admin" className="text-sm font-bold text-mondy-accent-deep">← Dashboard</Link>
         <h1 className="mt-2 break-words text-3xl font-bold">{user.name || user.email}</h1>

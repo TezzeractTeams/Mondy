@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { toStamp, type Range } from "@/lib/admin/range";
+import { LinkSpinner } from "./RangeLoading";
 
 /** Preset links plus a custom from/to form. Works without client JavaScript. */
 export default function RangePicker({ path, presets, range }: { path: string; presets: number[]; range: Range }) {
@@ -15,9 +16,10 @@ export default function RangePicker({ path, presets, range }: { path: string; pr
             key={r}
             href={`${path}?range=${r}`}
             aria-current={r === range.days ? "page" : undefined}
-            className={`rounded-lg px-3 py-1.5 ${r === range.days ? "bg-mondy-ink text-white" : "bg-white"}`}
+            className={`flex items-center rounded-lg px-3 py-1.5 ${r === range.days ? "bg-mondy-ink text-white" : "bg-white"}`}
           >
             {r}d
+            <LinkSpinner />
           </Link>
         ))}
       </nav>

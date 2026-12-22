@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { searchUsers } from "@/app/admin/actions";
 import type { UserFilters, UserPage } from "@/lib/admin/users";
+import Spinner from "./Spinner";
 
 /** Label, sort key, and the direction of the first click: A to Z for text, largest or newest first otherwise. */
 const COLUMNS: [string, string, "asc" | "desc"][] = [
@@ -147,9 +148,15 @@ export default function UsersTable() {
         </table>
       </div>
 
+      {!result && !error && (
+        <div className="flex justify-center py-12 text-sm font-bold text-mondy-ink/60">
+          <Spinner size={24} label="Loading users…" />
+        </div>
+      )}
+
       {result && (
         <div className="mt-3 flex items-center justify-between gap-3 text-sm">
-          <span>{result.total.toLocaleString("en-US")} users · page {result.page} of {pages}</span>
+          <span>{result.total.toLocaleString("en-US")} users · page {result.page} of {pages}{pending && <Spinner className="ml-2 align-middle" />}</span>
           <span className="flex gap-2">
             <button type="button" className={button} disabled={pending || result.page <= 1} onClick={() => load(result.page - 1)}>Previous</button>
             <button type="button" className={button} disabled={pending || result.page >= pages} onClick={() => load(result.page + 1)}>Next</button>

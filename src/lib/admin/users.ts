@@ -7,11 +7,24 @@ export const PAGE_SIZE = 25;
 const PLANS = ["free_trial", "pro", "enterprise"];
 const PLATFORMS = ["linkedin", "twitter", "threads", "facebook"];
 const JOINED_DAYS = ["7", "30", "90", "365"];
-const SORTS: Record<string, Document> = {
-  newest: { createdAt: -1, _id: -1 },
-  oldest: { createdAt: 1, _id: 1 },
-  most_credits: { credit_balance: -1, _id: -1 },
-  fewest_credits: { credit_balance: 1, _id: 1 },
+const size = (value: string): Document => ({ $ifNull: [{ $first: value }, 0] });
+
+/**
+ * Sort key per column. Values from other collections (`related`) have to be
+ * joined for every matching user before sorting, so only those pay that cost.
+ */
+const SORTS: Record<string, { key: unknown; related?: true }> = {
+  email: { key: { $toLower: "$email" } },
+  name: { key: { $toLower: "$display_name" } },
+  plan: { key: "$plan_tier" },
+  credits: { key: { $ifNull: ["$credit_balance", 0] } },
+  joined: { key: "$createdAt" },
+  lastActivity: { key: { $max: [{ $first: "$threads.last" }, { $first: "$posts.last" }, { $first: "$voicenotes.last" }] }, related: true },
+  threads: { key: size("$threads.n"), related: true },
+  posts: { key: size("$posts.n"), related: true },
+  published: { key: size("$posts.published"), related: true },
+  voiceNotes: { key: size("$voicenotes.n"), related: true },
+  platforms: { key: { $size: { $setUnion: ["$platformconnections.platform", []] } }, related: true },
 };
 
 export type UserFilters = {
@@ -23,6 +36,7 @@ export type UserFilters = {
   joinedFrom: string;
   joinedTo: string;
   activity: string;
+  /** "column:asc" or "column:desc". */
   sort: string;
 };
 
@@ -93,7 +107,9 @@ async function buildMatch(db: Db, { search, plan, platform, joined, joinedFrom, 
 export async function listUsers(filters: UserFilters, page: number): Promise<UserPage> {
   const db = await getDb();
   const match = await buildMatch(db, filters);
-  const sort = Object.hasOwn(SORTS, filters.sort) ? SORTS[filters.sort] : SORTS.newest;
+  const [column, direction] = filters.sort.split(":");
+  const { key, related: sortsOnRelated } = Object.hasOwn(SORTS, column) ? SORTS[column] : SORTS.joined;
+  const order = direction === "asc" ? 1 : -1;
 
   const related = (from: string, pipeline: Document[]) => ({
     $lookup: { from, localField: "_id", foreignField: "user_id", pipeline, as: from },
@@ -102,33 +118,34 @@ export async function listUsers(filters: UserFilters, page: number): Promise<Use
   const current = Math.max(1, Math.floor(page) || 1);
   const users = db.collection("users");
 
+  // Allow-list: never read password hashes, notes or content.
+  const fields = { $project: { email: 1, display_name: 1, username: 1, plan_tier: 1, credit_balance: 1, createdAt: 1 } };
+  const lookups = [
+    related("threads", counts),
+    related("posts", [
+      {
+        $group: {
+          _id: null,
+          n: { $sum: 1 },
+          last: { $max: "$updatedAt" },
+          published: { $sum: { $cond: [{ $eq: ["$status", "published"] }, 1, 0] } },
+        },
+      },
+    ]),
+    related("voicenotes", counts),
+    related("platformconnections", [{ $match: { connection_status: "active" } }, { $project: { _id: 0, platform: 1 } }]),
+  ];
+  const paginate = [
+    { $addFields: { sortKey: key } },
+    { $sort: { sortKey: order, _id: order } },
+    { $skip: (current - 1) * PAGE_SIZE },
+    { $limit: PAGE_SIZE },
+  ];
+
   const [total, docs] = await Promise.all([
     users.countDocuments(match),
     users
-      .aggregate([
-        { $match: match },
-        { $sort: sort },
-        { $skip: (current - 1) * PAGE_SIZE },
-        { $limit: PAGE_SIZE },
-        // Allow-list: never read password hashes, notes or content.
-        { $project: { email: 1, display_name: 1, username: 1, plan_tier: 1, credit_balance: 1, createdAt: 1 } },
-        related("threads", counts),
-        related("posts", [
-          {
-            $group: {
-              _id: null,
-              n: { $sum: 1 },
-              last: { $max: "$updatedAt" },
-              published: { $sum: { $cond: [{ $eq: ["$status", "published"] }, 1, 0] } },
-            },
-          },
-        ]),
-        related("voicenotes", counts),
-        related("platformconnections", [
-          { $match: { connection_status: "active" } },
-          { $project: { _id: 0, platform: 1 } },
-        ]),
-      ])
+      .aggregate([{ $match: match }, fields, ...(sortsOnRelated ? [...lookups, ...paginate] : [...paginate, ...lookups])])
       .toArray(),
   ]);
 

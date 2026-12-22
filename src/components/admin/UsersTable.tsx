@@ -1,14 +1,28 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { searchUsers } from "@/app/admin/actions";
 import type { UserFilters, UserPage } from "@/lib/admin/users";
 
-const HEAD = ["Email", "Name", "Plan", "Credits", "Joined", "Last activity", "Threads", "Posts", "Published", "Voice notes", "Platforms"];
+/** Label, sort key, and the direction of the first click: A to Z for text, largest or newest first otherwise. */
+const COLUMNS: [string, string, "asc" | "desc"][] = [
+  ["Email", "email", "asc"],
+  ["Name", "name", "asc"],
+  ["Plan", "plan", "asc"],
+  ["Credits", "credits", "desc"],
+  ["Joined", "joined", "desc"],
+  ["Last activity", "lastActivity", "desc"],
+  ["Threads", "threads", "desc"],
+  ["Posts", "posts", "desc"],
+  ["Published", "published", "desc"],
+  ["Voice notes", "voiceNotes", "desc"],
+  ["Platforms", "platforms", "desc"],
+];
 const PAGE_SIZE = 25;
-const NO_FILTERS: UserFilters = { search: "", plan: "", platform: "", joined: "", joinedFrom: "", joinedTo: "", activity: "", sort: "newest" };
-const SELECTS: { key: Exclude<keyof UserFilters, "search" | "joinedFrom" | "joinedTo">; label: string; options: [string, string][] }[] = [
+const NO_FILTERS: UserFilters = { search: "", plan: "", platform: "", joined: "", joinedFrom: "", joinedTo: "", activity: "", sort: "joined:desc" };
+const SELECTS: { key: Exclude<keyof UserFilters, "search" | "joinedFrom" | "joinedTo" | "sort">; label: string; options: [string, string][] }[] = [
   { key: "plan", label: "Plan", options: [["", "All plans"], ["free_trial", "Free trial"], ["pro", "Pro"], ["enterprise", "Enterprise"]] },
   {
     key: "activity",
@@ -17,7 +31,6 @@ const SELECTS: { key: Exclude<keyof UserFilters, "search" | "joinedFrom" | "join
   },
   { key: "platform", label: "Connected platform", options: [["", "Any platform"], ["linkedin", "LinkedIn"], ["twitter", "Twitter"], ["threads", "Threads"], ["facebook", "Facebook"]] },
   { key: "joined", label: "Joined", options: [["", "Joined any time"], ["7", "Joined last 7 days"], ["30", "Joined last 30 days"], ["90", "Joined last 90 days"], ["365", "Joined last 365 days"], ["custom", "Custom join period…"]] },
-  { key: "sort", label: "Sort", options: [["newest", "Newest first"], ["oldest", "Oldest first"], ["most_credits", "Most credits"], ["fewest_credits", "Fewest credits"]] },
 ];
 
 export default function UsersTable() {
@@ -46,6 +59,7 @@ export default function UsersTable() {
     load(1, next);
   }
 
+  const [sortColumn, sortDirection] = filters.sort.split(":");
   const pages = result ? Math.max(1, Math.ceil(result.total / PAGE_SIZE)) : 1;
   const button = "rounded-lg border border-mondy-ink/20 px-3 py-1.5 text-sm font-bold disabled:opacity-40";
 
@@ -101,9 +115,19 @@ export default function UsersTable() {
         <table className="w-full whitespace-nowrap text-left text-sm">
           <thead>
             <tr className="border-b border-mondy-ink/10">
-              {HEAD.map((h) => (
-                <th key={h} className="py-2 pr-4 font-bold">{h}</th>
-              ))}
+              {COLUMNS.map(([label, column, first]) => {
+                const sorted = column === sortColumn;
+                const next = sorted ? (sortDirection === "asc" ? "desc" : "asc") : first;
+                const Arrow = !sorted ? ArrowUpDown : sortDirection === "asc" ? ArrowUp : ArrowDown;
+                return (
+                  <th key={column} aria-sort={sorted ? (sortDirection === "asc" ? "ascending" : "descending") : undefined} className="py-2 pr-4 font-bold">
+                    <button type="button" onClick={() => apply({ ...filters, sort: `${column}:${next}` })} className="flex cursor-pointer items-center gap-1">
+                      {label}
+                      <Arrow size={14} aria-hidden className={sorted ? "" : "opacity-30"} />
+                    </button>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody className="tabular-nums">

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import localFont from "next/font/local";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
+import PublicSiteOnly from "@/components/PublicSiteOnly";
 import {
   SOCIAL_PREVIEW_HEIGHT,
   SOCIAL_PREVIEW_PATH,
@@ -98,15 +99,19 @@ export default function RootLayout({
         suppressHydrationWarning
         className="font-noah antialiased !bg-[#f5f3f0] min-h-screen text-mondy-ink tracking-[-0.05em] leading-[1.2]"
       >
-        {gtmScript ? (
-          <Script
-            id="google-tag-manager"
-            strategy="lazyOnload"
-            dangerouslySetInnerHTML={{ __html: gtmScript }}
-          />
-        ) : null}
+        <PublicSiteOnly>
+          {gtmScript ? (
+            <Script
+              id="google-tag-manager"
+              strategy="lazyOnload"
+              dangerouslySetInnerHTML={{ __html: gtmScript }}
+            />
+          ) : null}
+        </PublicSiteOnly>
         {children}
-        <CookieConsentBanner />
+        <PublicSiteOnly>
+          <CookieConsentBanner />
+        </PublicSiteOnly>
       </body>
     </html>
   );

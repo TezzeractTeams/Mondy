@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, LogOut, Users } from "lucide-react";
-import { logout } from "@/app/admin/actions";
+import { LayoutDashboard, LogOut, ScrollText, Users } from "lucide-react";
+import SignOut from "./SignOut";
 
 const LINKS = [
   { href: "/admin", label: "Dashboard", Icon: LayoutDashboard },
   { href: "/admin/users", label: "User list", Icon: Users },
+  { href: "/admin/access", label: "Access log", Icon: ScrollText },
 ];
 
 /**
@@ -41,11 +42,11 @@ export default function AdminSidebar() {
             );
           })}
         </nav>
-        <form action={logout} className="ml-auto md:ml-0 md:mt-auto">
-          <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-bold hover:bg-mondy-surface">
+        <div className="ml-auto md:ml-0 md:mt-auto">
+          <SignOut className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-bold hover:bg-mondy-surface">
             <LogOut size={18} aria-hidden className="shrink-0" /> <span className="admin-label">Sign out</span>
-          </button>
-        </form>
+          </SignOut>
+        </div>
       </aside>
     </div>
   );

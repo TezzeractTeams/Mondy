@@ -50,6 +50,12 @@ const contentSecurityPolicy = [
   "upgrade-insecure-requests",
 ].join("; ");
 
+/** The admin area signs in with Clerk: the live instance, or a development one when testing. */
+const CLERK_HOSTS = "https://clerk.mondy.ai https://*.clerk.accounts.dev";
+const adminSecurityPolicy = contentSecurityPolicy
+  .replace("script-src 'self'", `script-src 'self' ${CLERK_HOSTS}`)
+  .replace("connect-src 'self'", `connect-src 'self' ${CLERK_HOSTS}`);
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   /** Inlines route CSS into the HTML document to avoid an extra render-blocking stylesheet request (see `experimental.inlineCss` in Next.js). */
@@ -76,6 +82,11 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Later rules win, so this replaces the policy above under /admin.
+      ...["/admin", "/admin/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Content-Security-Policy", value: adminSecurityPolicy }],
+      })),
     ];
   },
   images: {

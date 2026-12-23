@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { User } from "lucide-react";
 import { notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/admin/auth";
+import { logAccess, requireAdmin } from "@/lib/admin/auth";
 import { getUserProfile } from "@/lib/admin/user-profile";
 import { isHourly, parseRange, rangeLabel } from "@/lib/admin/range";
 import RangePicker from "@/components/admin/RangePicker";
@@ -17,12 +17,13 @@ export default async function UserProfilePage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ range?: string; from?: string; to?: string }>;
 }) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const { id } = await params;
   const range = parseRange(await searchParams, RANGES, 90);
 
   const user = await getUserProfile(id, range);
   if (!user) notFound();
+  await logAccess(admin, "user_profile", { detail: id });
 
   return (
     <div className="space-y-8">

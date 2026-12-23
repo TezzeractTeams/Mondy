@@ -1,23 +1,37 @@
+import { SignIn } from "@clerk/nextjs";
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { getAdminPassword, isSignedIn, MIN_PASSWORD_LENGTH } from "@/lib/admin/auth";
-import LoginForm from "@/components/admin/LoginForm";
+import SignOut from "@/components/admin/SignOut";
+import { currentVisitor, logAccess } from "@/lib/admin/auth";
+import { adminUserIds, clerkConfigured } from "@/lib/admin/config";
 
 export default async function LoginPage() {
-  if (await isSignedIn()) redirect("/admin");
+  const visitor = await currentVisitor();
+  if (visitor?.isAdmin) redirect("/admin");
+  if (visitor) await logAccess(visitor, "refused", { once: true });
 
   return (
-    <div className="admin-login mx-auto mt-24 w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-8 shadow-mondy-form">
-      <h1 className="mb-6 flex items-center gap-1 text-2xl font-bold">
-        <Image src="/Mondyicon.png" alt="" width={48} height={48} className="-ml-2" priority />
+    <div className="admin-login mx-auto mt-16 flex w-[calc(100%-2rem)] max-w-md flex-col items-center gap-6 pb-8">
+      <h1 className="flex items-center gap-1 text-2xl font-bold">
+        <Image src="/Mondyicon.png" alt="" width={48} height={48} priority />
         Mondy admin
       </h1>
-      {getAdminPassword() ? (
-        <LoginForm />
-      ) : (
-        <p>
-          Set <code>ADMIN_DASHBOARD_PASSWORD</code> ({MIN_PASSWORD_LENGTH}+ characters) on the server to enable sign-in.
+      {!clerkConfigured() ? (
+        <p className="text-center">
+          Set <code>NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY</code> and <code>CLERK_SECRET_KEY</code> on the server to enable sign-in.
         </p>
+      ) : visitor ? (
+        <div className="w-full rounded-2xl bg-white p-8 text-sm shadow-mondy-form">
+          <p className="font-bold">This account does not have admin access.</p>
+          <p className="mt-2 text-mondy-ink/60">
+            To be added, send this user ID to whoever manages the dashboard:
+          </p>
+          <p className="mt-2 break-all"><code>{visitor.userId}</code></p>
+          <SignOut className="mt-4 w-full cursor-pointer rounded-lg bg-mondy-ink py-2 font-bold text-white">Sign out</SignOut>
+          {adminUserIds().length === 0 && <p className="mt-3 text-red-700">No admins are listed in ADMIN_CLERK_USER_IDS yet.</p>}
+        </div>
+      ) : (
+        <SignIn routing="hash" withSignUp={false} forceRedirectUrl="/admin" appearance={{ elements: { footerAction: "hidden" } }} />
       )}
     </div>
   );

@@ -1,5 +1,5 @@
 import AdminSidebar from "@/components/admin/AdminSidebar";
-import { requireAdmin } from "@/lib/admin/auth";
+import { logAccess, requireAdmin } from "@/lib/admin/auth";
 
 /**
  * Signed-in pages. Checked here too because this runs before `loading.tsx` starts
@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/admin/auth";
  * Each page still calls `requireAdmin` itself: layouts are not re-run on navigation.
  */
 export default async function DashboardLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  await requireAdmin();
+  await logAccess(await requireAdmin(), "sign_in", { once: true });
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row md:items-start">
